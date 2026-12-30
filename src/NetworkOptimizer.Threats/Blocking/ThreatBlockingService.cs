@@ -583,6 +583,12 @@ public sealed class ThreatBlockingService : BackgroundService, IPublicListLookup
             if (version == Volatile.Read(ref _ipsVersion))
                 PushToGatewayAgent(site, settings, desired, feeds, feedsOut, exceptions, now);
         }
+        // A newly connected agent counts as enforcing for AgentGrace before it has confirmed, so the time starts after that.
+        if (settings is { Mode: BlockingMode.Enforce, TargetGateway: true, FeedsOutbound: true } && GatewayAgentEnforcing(site)
+            && exceptions.All(e => e.Direction != ExceptionDirection.Outbound))
+            _listsBlockedOutboundSince.TryAdd(Key(site), now + AgentGrace);
+        else
+            _listsBlockedOutboundSince.TryRemove(Key(site), out _);
         if (_gatewayResyncRequested.TryRemove(Key(site), out _))
             ForgetGatewayWrites(site);
         await ReconcileTargetsAsync(site, services, accessor, settings, desired, feeds, now, ct);
@@ -1139,6 +1145,12 @@ public sealed class ThreatBlockingService : BackgroundService, IPublicListLookup
     /// <inheritdoc />
     public PublicListMatcher For(string? site) =>
         _listMatchers.TryGetValue(Key(site), out var matcher) ? matcher : PublicListMatcher.Empty;
+
+    private readonly ConcurrentDictionary<string, DateTime> _listsBlockedOutboundSince = new();
+
+    /// <inheritdoc />
+    public DateTime? BlockedOutboundSince(string? site) =>
+        _listsBlockedOutboundSince.TryGetValue(Key(site), out var since) ? since : null;
 
     // When each site's detected-attacker Network List last changed on the console, i.e. last reprovisioned the gateway.
     private readonly Dictionary<string, DateTime> _blocksWrittenAt = new();

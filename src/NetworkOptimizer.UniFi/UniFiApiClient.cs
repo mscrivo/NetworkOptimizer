@@ -4922,7 +4922,8 @@ public partial class UniFiApiClient : IDisposable
         string[]? destinationIpFilter = null,
         CancellationToken cancellationToken = default,
         string[]? sourceMacFilter = null,
-        string[]? destinationMacFilter = null)
+        string[]? destinationMacFilter = null,
+        string[]? destinationPortFilter = null)
     {
         _logger.LogTrace("Fetching traffic flows from {Start} to {End}, page {Page}", start, end, pageNumber);
 
@@ -4956,7 +4957,7 @@ public partial class UniFiApiClient : IDisposable
             ["destination_host"] = Array.Empty<string>(),
             ["destination_mac"] = destinationMacFilter ?? Array.Empty<string>(),
             ["destination_ip"] = destinationIpFilter ?? Array.Empty<string>(),
-            ["destination_port"] = Array.Empty<string>(),
+            ["destination_port"] = destinationPortFilter ?? Array.Empty<string>(),
             ["destination_network_id"] = Array.Empty<string>(),
             ["destination_domain"] = Array.Empty<string>(),
             ["destination_zone_id"] = Array.Empty<string>(),
@@ -5014,7 +5015,7 @@ public partial class UniFiApiClient : IDisposable
     public TrafficFlowCache FlowCache { get; } = new();
 
     /// <summary>
-    /// One page of <see cref="GetTrafficFlowsAsync(DateTimeOffset, DateTimeOffset, int, int, string[], string[], string[], string[], CancellationToken, string[], string[])"/>
+    /// One page of <see cref="GetTrafficFlowsAsync(DateTimeOffset, DateTimeOffset, int, int, string[], string[], string[], string[], CancellationToken, string[], string[], string[])"/>
     /// as typed records, newest first. Null when the console cannot answer. Page until a short page:
     /// past page 0 the request skips the count, and the console then reports <c>has_next</c> false.
     /// <paramref name="sourceMac"/> or <paramref name="destinationMac"/> narrows the read to one

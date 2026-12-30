@@ -494,7 +494,7 @@ public sealed class LiveTrafficService : ILiveTrafficService
                 var to = DateTime.UtcNow;
                 var from = store.UniFiFetchFrom(to);
                 // A first read takes what the client's shared cache already covers (Threat Intelligence
-                // reads every record each minute) and asks the console only for what is newer.
+                // sometimes reads every record) and asks the console only for what is newer.
                 if (store.UniFiBackfilling && client.FlowCache.Covered is { } covered
                     && covered.From <= from && covered.To > from)
                 {

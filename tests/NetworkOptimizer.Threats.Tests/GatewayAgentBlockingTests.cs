@@ -162,6 +162,57 @@ public class GatewayAgentBlockingTests
     }
 
     [Fact]
+    public async Task ListsBlockedOutbound_CountsFromWhenTheAgentHasConfirmed()
+    {
+        var h = new Harness();
+        h.Settings.Values[BlockingSettingKeys.FeedsOutbound] = "true";
+        await h.Cycle(T0);
+        await h.Cycle(T0.AddMinutes(1));
+
+        h.Service.BlockedOutboundSince(null).Should().Be(T0.AddMinutes(5));
+    }
+
+    [Theory]
+    [InlineData(BlockingSettingKeys.FeedsOutbound, "false")]
+    [InlineData(BlockingSettingKeys.TargetGateway, "false")]
+    [InlineData(BlockingSettingKeys.Mode, "DryRun")]
+    public async Task ListsBlockedOutbound_EndsWithTheSetting(string key, string value)
+    {
+        var h = new Harness();
+        h.Settings.Values[BlockingSettingKeys.FeedsOutbound] = "true";
+        await h.Cycle(T0);
+        h.Settings.Values[key] = value;
+        await h.Cycle(T0.AddMinutes(1));
+
+        h.Service.BlockedOutboundSince(null).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ListsBlockedOutbound_EndsWhenTheAgentStopsConfirming()
+    {
+        var h = new Harness();
+        h.Settings.Values[BlockingSettingKeys.FeedsOutbound] = "true";
+        await h.Cycle(T0);
+        h.Agents.Enforcing = false;
+        await h.Cycle(T0.AddMinutes(6));
+
+        h.Service.BlockedOutboundSince(null).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(ExceptionDirection.Outbound, false)]
+    [InlineData(ExceptionDirection.Inbound, true)]
+    public async Task ListsBlockedOutbound_NotWhileAnExceptionLetsDevicesOut(ExceptionDirection direction, bool blocked)
+    {
+        var h = new Harness();
+        h.Settings.Values[BlockingSettingKeys.FeedsOutbound] = "true";
+        await BlockingExceptions.SaveAsync(h.Settings, null, [new BlockingException { Direction = direction, Address = "203.0.113.9" }], default);
+        await h.Cycle(T0);
+
+        h.Service.BlockedOutboundSince(null).HasValue.Should().Be(blocked);
+    }
+
+    [Fact]
     public async Task OwnOutboundBlock_ReachesTheConsoleAtOnce_WithNoPublicLists_EvenWhenAlreadyBlockedInbound()
     {
         var h = new Harness();
